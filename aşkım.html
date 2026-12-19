@@ -1,0 +1,876 @@
+<!DOCTYPE html>
+<html lang="tr">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Yağmur &amp; Berat • 2027 Zambak Bahçesi</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,500;0,600;1,400;1,600&family=Caveat:wght@500;600&family=Plus+Jakarta+Sans:wght@300;400;500;600&display=swap" rel="stylesheet" />
+  <style>
+    :root {
+      --bg-top: #071412;
+      --bg-mid: #102a24;
+      --bg-bot: #040b09;
+      --glass: rgba(11, 28, 24, 0.66);
+      --border: rgba(243, 217, 164, 0.26);
+      --gold: #f3d9a4;
+      --ink: #f7f4ed;
+      --muted: rgba(247, 244, 237, 0.74);
+      --polaroid: #fcf9f2;
+      --polaroid-ink: #2c2623;
+    }
+
+    [data-theme="pinklily"] {
+      --bg-top: #170a12;
+      --bg-mid: #2b1220;
+      --bg-bot: #090407;
+      --glass: rgba(28, 12, 22, 0.66);
+    }
+
+    [data-theme="goldlily"] {
+      --bg-top: #141007;
+      --bg-mid: #29200e;
+      --bg-bot: #090703;
+      --glass: rgba(28, 22, 10, 0.66);
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    html { scroll-behavior: smooth; }
+
+    body {
+      min-height: 100vh;
+      overflow-x: hidden;
+      background: radial-gradient(circle at 50% 8%, var(--bg-mid) 0%, var(--bg-top) 50%, var(--bg-bot) 100%);
+      color: var(--ink);
+      font-family: "Plus Jakarta Sans", system-ui, sans-serif;
+      transition: background 0.8s ease;
+    }
+
+    body.locked { overflow: hidden; }
+
+    /* Kilit ekranı */
+    .lock-screen {
+      position: fixed;
+      inset: 0;
+      z-index: 50;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: radial-gradient(circle at 50% 20%, rgba(16, 42, 36, 0.94), rgba(4, 11, 9, 0.98));
+      backdrop-filter: blur(18px);
+      transition: opacity 0.45s ease, visibility 0.45s ease;
+    }
+
+    .lock-screen.unlocked {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+
+    .lock-card {
+      width: min(420px, 94vw);
+      padding: 36px 28px;
+      border-radius: 28px;
+      background: var(--glass);
+      border: 1px solid var(--border);
+      box-shadow: 0 30px 90px rgba(0, 0, 0, 0.65);
+      text-align: center;
+    }
+
+    .lock-icon {
+      font-size: 2rem;
+      margin-bottom: 10px;
+    }
+
+    .lock-card h2 {
+      font-family: "Cormorant Garamond", serif;
+      font-size: 2.2rem;
+      color: var(--gold);
+      margin-bottom: 6px;
+    }
+
+    .lock-card p {
+      font-size: 0.9rem;
+      color: var(--muted);
+      margin-bottom: 20px;
+      line-height: 1.5;
+    }
+
+    .pin-dots {
+      display: flex;
+      justify-content: center;
+      gap: 12px;
+      margin-bottom: 20px;
+    }
+
+    .pin-dot {
+      width: 14px;
+      height: 14px;
+      border-radius: 50%;
+      border: 1.5px solid var(--gold);
+      background: transparent;
+      transition: background 0.2s ease, transform 0.2s ease;
+    }
+
+    .pin-dot.filled {
+      background: var(--gold);
+      transform: scale(1.12);
+    }
+
+    .keypad {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 10px;
+      max-width: 260px;
+      margin: 0 auto 14px;
+    }
+
+    .key {
+      appearance: none;
+      height: 54px;
+      border-radius: 16px;
+      border: 1px solid rgba(243, 217, 164, 0.22);
+      background: rgba(255, 255, 255, 0.04);
+      color: var(--ink);
+      font-size: 1.15rem;
+      font-weight: 500;
+      cursor: pointer;
+      transition: transform 0.12s ease, background 0.15s ease, border-color 0.15s ease;
+    }
+
+    .key:hover {
+      border-color: var(--gold);
+      background: rgba(243, 217, 164, 0.14);
+    }
+
+    .key:active { transform: scale(0.95); }
+
+    .lock-error {
+      min-height: 20px;
+      font-size: 0.84rem;
+      color: #ff9ebb;
+      margin-top: 6px;
+    }
+
+    .shake {
+      animation: shake 0.35s ease;
+    }
+
+    @keyframes shake {
+      0%, 100% { transform: translateX(0); }
+      25% { transform: translateX(-8px); }
+      75% { transform: translateX(8px); }
+    }
+
+    #lilyCanvas {
+      position: fixed;
+      inset: 0;
+      width: 100%;
+      height: 100%;
+      z-index: 0;
+      pointer-events: auto;
+      cursor: crosshair;
+    }
+
+    .vignette {
+      position: fixed;
+      inset: 0;
+      z-index: 1;
+      pointer-events: none;
+      background: radial-gradient(circle at center, transparent 40%, rgba(2, 7, 5, 0.72) 100%);
+    }
+
+    .wrapper {
+      position: relative;
+      z-index: 2;
+      width: 100%;
+      max-width: 1060px;
+      margin: 0 auto;
+      padding: clamp(16px, 3vw, 36px);
+      pointer-events: none;
+    }
+
+    .topbar, .hero, .gallery-section, .footer { pointer-events: auto; }
+
+    .topbar {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      gap: 12px;
+      flex-wrap: wrap;
+      margin-bottom: clamp(24px, 5vw, 52px);
+    }
+
+    .badge, .btn {
+      backdrop-filter: blur(16px);
+      border: 1px solid var(--border);
+      background: var(--glass);
+      color: var(--ink);
+      border-radius: 999px;
+      font-size: 0.78rem;
+    }
+
+    .badge {
+      padding: 8px 16px;
+      letter-spacing: 0.16em;
+      text-transform: uppercase;
+      color: var(--gold);
+    }
+
+    .toolbar { display: flex; gap: 8px; flex-wrap: wrap; }
+
+    .btn {
+      appearance: none;
+      padding: 8px 14px;
+      cursor: pointer;
+      transition: transform 0.2s ease, border-color 0.2s ease, background 0.2s ease;
+    }
+
+    .btn:hover { transform: translateY(-1px); border-color: var(--gold); }
+    .btn.active { background: rgba(243, 217, 164, 0.2); border-color: var(--gold); color: var(--gold); }
+
+    .hero {
+      width: min(680px, 100%);
+      margin: 0 auto clamp(48px, 7vw, 84px);
+      padding: clamp(28px, 5vw, 48px);
+      border-radius: 30px;
+      background: var(--glass);
+      border: 1px solid var(--border);
+      backdrop-filter: blur(20px) saturate(140%);
+      box-shadow: 0 28px 90px rgba(0, 0, 0, 0.45);
+      text-align: center;
+    }
+
+    .kicker {
+      font-size: 0.74rem;
+      letter-spacing: 0.24em;
+      text-transform: uppercase;
+      color: var(--gold);
+      margin-bottom: 10px;
+    }
+
+    h1 {
+      font-family: "Cormorant Garamond", Georgia, serif;
+      font-size: clamp(2.4rem, 5.4vw, 4rem);
+      font-weight: 600;
+      line-height: 1.04;
+      margin-bottom: 12px;
+    }
+
+    h1 em { color: var(--gold); font-style: italic; }
+
+    .lead {
+      color: var(--muted);
+      font-size: 0.96rem;
+      line-height: 1.65;
+      margin-bottom: 24px;
+    }
+
+    .clock {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 10px;
+      margin-bottom: 24px;
+    }
+
+    .cell {
+      padding: 12px 6px;
+      border-radius: 16px;
+      background: rgba(255, 255, 255, 0.03);
+      border: 1px solid rgba(243, 217, 164, 0.16);
+    }
+
+    .num {
+      font-family: "Cormorant Garamond", serif;
+      font-size: clamp(1.6rem, 3.6vw, 2.3rem);
+      color: var(--gold);
+      font-variant-numeric: tabular-nums;
+      line-height: 1;
+    }
+
+    .lbl {
+      margin-top: 6px;
+      font-size: 0.68rem;
+      letter-spacing: 0.14em;
+      text-transform: uppercase;
+      color: var(--muted);
+    }
+
+    .cta-row { display: flex; justify-content: center; gap: 10px; flex-wrap: wrap; }
+
+    .cta {
+      appearance: none;
+      border: none;
+      border-radius: 999px;
+      padding: 12px 24px;
+      font-size: 0.88rem;
+      font-weight: 600;
+      cursor: pointer;
+      background: linear-gradient(135deg, var(--gold), #d6a656);
+      color: #091310;
+      transition: transform 0.2s ease, box-shadow 0.2s ease;
+    }
+
+    .cta:hover { transform: translateY(-2px); box-shadow: 0 12px 30px rgba(243, 217, 164, 0.28); }
+
+    .letter {
+      display: none;
+      margin-top: 22px;
+      padding-top: 18px;
+      border-top: 1px solid rgba(243, 217, 164, 0.2);
+      text-align: left;
+      font-family: "Cormorant Garamond", serif;
+      font-size: 1.32rem;
+      line-height: 1.58;
+      color: #fff9ee;
+    }
+
+    .letter.open { display: block; }
+
+    .sig {
+      display: block;
+      margin-top: 10px;
+      font-style: italic;
+      color: var(--gold);
+      font-size: 1.15rem;
+    }
+
+    .section-title { text-align: center; margin-bottom: 40px; }
+
+    .section-title h2 {
+      font-family: "Cormorant Garamond", serif;
+      font-size: clamp(2.2rem, 4.4vw, 3.3rem);
+      color: var(--gold);
+      font-weight: 600;
+    }
+
+    .section-title p { color: var(--muted); font-size: 0.96rem; margin-top: 6px; }
+
+    .gallery {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: clamp(26px, 4vw, 48px);
+      padding-bottom: 64px;
+    }
+
+    @media (max-width: 720px) {
+      .gallery { grid-template-columns: 1fr; gap: 28px; }
+    }
+
+    .polaroid {
+      background: var(--polaroid);
+      color: var(--polaroid-ink);
+      padding: 18px 18px 26px;
+      border-radius: 10px;
+      box-shadow: 0 24px 64px rgba(0, 0, 0, 0.5);
+      transform: rotate(var(--tilt, 0deg));
+      transition: transform 0.35s cubic-bezier(0.22, 1, 0.36, 1), box-shadow 0.35s ease;
+      cursor: zoom-in;
+      display: flex;
+      flex-direction: column;
+    }
+
+    .polaroid:hover {
+      transform: rotate(0deg) translateY(-10px) scale(1.015);
+      box-shadow: 0 32px 76px rgba(0, 0, 0, 0.65), 0 0 28px rgba(243, 217, 164, 0.28);
+      z-index: 4;
+    }
+
+    .photo-frame {
+      width: 100%;
+      aspect-ratio: 1 / 1.12;
+      overflow: hidden;
+      border-radius: 6px;
+      background: #e5dfd3;
+    }
+
+    .photo-frame img {
+      width: 100%;
+      height: 100%;
+      object-fit: cover;
+      object-position: center 20%;
+      display: block;
+      transition: transform 0.5s ease;
+    }
+
+    .polaroid:hover .photo-frame img { transform: scale(1.04); }
+
+    .caption {
+      font-family: "Caveat", cursive;
+      font-size: clamp(1.7rem, 2.5vw, 2.1rem);
+      line-height: 1.25;
+      text-align: center;
+      margin-top: 16px;
+      color: #2f2824;
+      padding: 0 6px;
+    }
+
+    .subnote {
+      font-size: 0.78rem;
+      text-align: center;
+      color: #7d6f65;
+      margin-top: 6px;
+      letter-spacing: 0.08em;
+      text-transform: uppercase;
+    }
+
+    .lightbox {
+      position: fixed;
+      inset: 0;
+      z-index: 30;
+      background: rgba(3, 8, 6, 0.9);
+      backdrop-filter: blur(12px);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      cursor: zoom-out;
+    }
+
+    .lightbox.open { display: flex; }
+
+    .lightbox-card {
+      max-width: min(680px, 94vw);
+      max-height: 92vh;
+      background: var(--polaroid);
+      color: var(--polaroid-ink);
+      padding: 16px 16px 24px;
+      border-radius: 10px;
+      box-shadow: 0 30px 90px rgba(0, 0, 0, 0.75);
+      text-align: center;
+      cursor: default;
+    }
+
+    .lightbox-card img {
+      max-width: 100%;
+      max-height: 72vh;
+      border-radius: 6px;
+      object-fit: contain;
+      display: block;
+      margin: 0 auto;
+    }
+
+    .lightbox-caption { font-family: "Caveat", cursive; font-size: 2rem; margin-top: 14px; }
+
+    .footer { text-align: center; color: var(--muted); font-size: 0.84rem; padding: 20px 0 44px; }
+  </style>
+</head>
+<body class="locked">
+  <!-- Şifreli Kilit Ekranı -->
+  <div class="lock-screen" id="lockScreen" role="dialog" aria-modal="true" aria-label="Sürpriz Kilit Ekranı">
+    <div class="lock-card" id="lockCard">
+      <div class="lock-icon">✦</div>
+      <h2>Yağmur’a Özel</h2>
+      <p>2027 hediye bahçesini açmak için 4 haneli şifreyi gir.<br /><span style="color:var(--gold);font-size:0.8rem;">Hayatımızın Başlangıçı</span></p>
+      <div class="pin-dots" id="pinDots">
+        <span class="pin-dot"></span>
+        <span class="pin-dot"></span>
+        <span class="pin-dot"></span>
+        <span class="pin-dot"></span>
+      </div>
+      <div class="keypad" id="keypad">
+        <button class="key" data-key="1">1</button>
+        <button class="key" data-key="2">2</button>
+        <button class="key" data-key="3">3</button>
+        <button class="key" data-key="4">4</button>
+        <button class="key" data-key="5">5</button>
+        <button class="key" data-key="6">6</button>
+        <button class="key" data-key="7">7</button>
+        <button class="key" data-key="8">8</button>
+        <button class="key" data-key="9">9</button>
+        <button class="key" data-key="clear">C</button>
+        <button class="key" data-key="0">0</button>
+        <button class="key" data-key="back">⌫</button>
+      </div>
+      <div class="lock-error" id="lockError"></div>
+    </div>
+  </div>
+
+  <canvas id="lilyCanvas"></canvas>
+  <div class="vignette"></div>
+
+  <div class="wrapper">
+    <header class="topbar">
+      <div class="badge">Y &amp; B • 2027 Zambak Bahçesi</div>
+      <div class="toolbar">
+        <button class="btn active" data-theme-btn="white">Beyaz Zambak</button>
+        <button class="btn" data-theme-btn="pinklily">Pembe Zambak</button>
+        <button class="btn" data-theme-btn="goldlily">Altın Zambak</button>
+        <button class="btn" id="audioBtn">♪ Akor: Kapalı</button>
+        <button class="btn" id="lockBtn">🔒 Kilitle</button>
+      </div>
+    </header>
+
+    <section class="hero">
+      <div class="kicker">2027 Yeni Yıl Hediyen</div>
+      <h1>Yağmur <em>&amp;</em> Berat</h1>
+      <p class="lead">
+        Arka planda senin için açan zambaklar var; boş yerlere dokundukça yenileri açıyor.
+        Aşağıda ise bizim en güzel anlarımız...
+      </p>
+
+      <div class="clock" aria-live="polite">
+        <div class="cell"><div class="num" id="d">00</div><div class="lbl">Gün</div></div>
+        <div class="cell"><div class="num" id="h">00</div><div class="lbl">Saat</div></div>
+        <div class="cell"><div class="num" id="m">00</div><div class="lbl">Dakika</div></div>
+        <div class="cell"><div class="num" id="s">00</div><div class="lbl">Saniye</div></div>
+      </div>
+
+      <div class="cta-row">
+        <button class="cta" id="letterBtn">Berat’tan Yağmur’a Not</button>
+        <a class="btn" href="#anilar" style="text-decoration:none; display:inline-flex; align-items:center;">Anılarımıza İn ↓</a>
+      </div>
+
+      <div class="letter" id="letterBox">
+        <span id="letterText"></span>
+        <span class="sig" id="letterSig"></span>
+      </div>
+    </section>
+
+    <section class="gallery-section" id="anilar">
+      <div class="section-title">
+        <h2>Bizim Anılarımız</h2>
+        <p>Her fotoğrafın üzerine tıklayıp büyütebilirsin, her şeyim.</p>
+      </div>
+      <div class="gallery" id="gallery"></div>
+    </section>
+
+    <footer class="footer">
+      İyi ki varsın Yağmur’um • 2027’de ve her yıl hep seninle — Berat
+    </footer>
+  </div>
+
+  <div class="lightbox" id="lightbox">
+    <div class="lightbox-card" onclick="event.stopPropagation()">
+      <img id="lbImg" src="" alt="Anı fotoğrafı" />
+      <div class="lightbox-caption" id="lbCap"></div>
+    </div>
+  </div>
+
+  <script>
+    (() => {
+      // Kilit mantığı (şifreyi buradan değiştirebilirsin)
+      const SECRET_PIN = "1310";
+      let enteredPin = "";
+      const lockScreen = document.getElementById("lockScreen");
+      const lockCard = document.getElementById("lockCard");
+      const lockError = document.getElementById("lockError");
+      const dots = Array.from(document.querySelectorAll(".pin-dot"));
+
+      function renderDots() {
+        dots.forEach((dot, i) => dot.classList.toggle("filled", i < enteredPin.length));
+      }
+
+      function lockSite() {
+        enteredPin = "";
+        renderDots();
+        lockError.textContent = "";
+        document.body.classList.add("locked");
+        lockScreen.classList.remove("unlocked");
+      }
+
+      function handleKey(k) {
+        lockError.textContent = "";
+        if (k === "clear") {
+          enteredPin = "";
+          renderDots();
+          return;
+        }
+        if (k === "back") {
+          enteredPin = enteredPin.slice(0, -1);
+          renderDots();
+          return;
+        }
+        if (enteredPin.length >= 4) return;
+        enteredPin += k;
+        renderDots();
+
+        if (enteredPin.length === 4) {
+          if (enteredPin === SECRET_PIN) {
+            document.body.classList.remove("locked");
+            lockScreen.classList.add("unlocked");
+            playChord();
+          } else {
+            lockError.textContent = "Şifre yanlış bebeğim, tekrar dene.";
+            lockCard.classList.remove("shake");
+            void lockCard.offsetWidth;
+            lockCard.classList.add("shake");
+            setTimeout(() => {
+              enteredPin = "";
+              renderDots();
+            }, 350);
+          }
+        }
+      }
+
+      document.getElementById("keypad").addEventListener("click", (e) => {
+        const btn = e.target.closest("[data-key]");
+        if (btn) handleKey(btn.dataset.key);
+      });
+
+      window.addEventListener("keydown", (e) => {
+        if (!lockScreen.classList.contains("unlocked")) {
+          if (/^[0-9]$/.test(e.key)) handleKey(e.key);
+          else if (e.key === "Backspace") handleKey("back");
+          else if (e.key === "Escape") handleKey("clear");
+        } else if (e.key === "Escape") {
+          lb.classList.remove("open");
+        }
+      });
+
+      document.getElementById("lockBtn").addEventListener("click", lockSite);
+
+      // Fotoğraflar ve tatlı notlar (2'li büyük düzen)
+      const PHOTOS = [
+        { file: "1.jpg",  note: "Her şeyim seni çok seviyorum", tag: "Hep yan yana" },
+        { file: "2.jpg",  note: "Yağmurum bebeğim, bakışın yeter", tag: "Gözlerinin içi" },
+        { file: "3.jpg",  note: "Yağmur’um, iyi ki benimlesin", tag: "En güzel an" },
+        { file: "4.jpg",  note: "Her şeyim seni çok seviyorum, gülüşün ömre bedel", tag: "Güzelim benim" },
+        { file: "5.jpg",  note: "Kışın en sıcak yeri sensin bebeğim", tag: "Kar & Aşk" },
+        { file: "6.jpg",  note: "Tatlı bir akşam, hep böyle kalalım", tag: "Bizim akşam" },
+        { file: "7.jpg",  note: "Seninle her kare ayrı güzel", tag: "Canım sevgilim" },
+        { file: "8.jpg",  note: "Yanağın yanağımda, huzur hep yanımda", tag: "Huzurum" },
+        { file: "9.jpg",  note: "2027’de de her sabah ilk düşüncem sen olacaksın", tag: "Nice yıllara" },
+        { file: "10.jpg", note: "En çok güldüğüm, en çok sevdiğim yer sensin", tag: "Her şeyim" }
+      ];
+
+      const galleryEl = document.getElementById("gallery");
+      const lb = document.getElementById("lightbox");
+      const lbImg = document.getElementById("lbImg");
+      const lbCap = document.getElementById("lbCap");
+
+      PHOTOS.forEach((p, idx) => {
+        const tilt = ((idx % 2 === 0 ? -1 : 1) * (0.7 + (idx % 3) * 0.45)).toFixed(1);
+        const card = document.createElement("article");
+        card.className = "polaroid";
+        card.style.setProperty("--tilt", `${tilt}deg`);
+        card.innerHTML = `
+          <div class="photo-frame">
+            <img src="${p.file}" alt="${p.note}" loading="lazy" />
+          </div>
+          <div class="caption">“${p.note}”</div>
+          <div class="subnote">${p.tag}</div>
+        `;
+        card.addEventListener("click", () => {
+          lbImg.src = p.file;
+          lbCap.textContent = `“${p.note}”`;
+          lb.classList.add("open");
+        });
+        galleryEl.appendChild(card);
+      });
+
+      lb.addEventListener("click", () => lb.classList.remove("open"));
+
+      const msg =
+  "Yağmur’um bebeğim, iyi ki hayatımda varsın. Bu yıl içinde yaşadığımız her şey, güldüğümüz o anlar, yorulduğumuz günlerde birbirimize verdiğimiz o sessiz güç benim için her şeyden kıymetli. " +
+  "İyi günlerde herkes kolayca yanında durur ama asıl mesele zor günlerde elini bırakmamak; biz tam olarak bunu başardık ve bundan sonra da ne gelirse gelsin hep birlikte göğüsleyeceğiz. " +
+  "Bazen okulun, koşturmacanın, yorgunluğun içinde nefes almak zorlaşıyor ama senin sesin, bakışın, gülüşün bütün gürültüyü susturuyor. " +
+  "2027’de de hayallerimizin peşinden omuz omuza koşalım, kahvelerimiz soğusa da sohbetimiz hiç bitmesin, her yeni başlangıçta ilk baktığım yer yine sen ol. " +
+  "Bu zambaklar kadar zarif, bu fotoğraflar kadar gerçek ve ömürlük bir yıl olsun. Her şeyim seni çok seviyorum.";
+   const sig = "— Seni her şeyden çok seven Berat :)";
+      let tTimer = null;
+      document.getElementById("letterBtn").addEventListener("click", () => {
+        const box = document.getElementById("letterBox");
+        const txt = document.getElementById("letterText");
+        const sEl = document.getElementById("letterSig");
+        box.classList.add("open");
+        clearInterval(tTimer);
+        txt.textContent = ""; sEl.textContent = "";
+        let i = 0;
+        tTimer = setInterval(() => {
+          txt.textContent += msg[i++];
+          if (i >= msg.length) {
+            clearInterval(tTimer);
+            sEl.textContent = sig;
+          }
+        }, 30);
+        playChord();
+      });
+
+      const target = new Date("2027-01-01T00:00:00").getTime();
+      const pad = (n) => String(Math.max(0, n)).padStart(2, "0");
+      function tick() {
+        const diff = target - Date.now();
+        document.getElementById("d").textContent = pad(Math.floor(diff / 86400000));
+        document.getElementById("h").textContent = pad(Math.floor((diff / 3600000) % 24));
+        document.getElementById("m").textContent = pad(Math.floor((diff / 60000) % 60));
+        document.getElementById("s").textContent = pad(Math.floor((diff / 1000) % 60));
+      }
+      tick();
+      setInterval(tick, 1000);
+
+      let audioCtx = null, audioOn = false, chordIdx = 0;
+      const chords = [
+        [261.63, 329.63, 392.0, 493.88],
+        [293.66, 349.23, 440.0, 523.25],
+        [220.0, 261.63, 329.63, 392.0]
+      ];
+      function playChord() {
+        if (!audioOn) return;
+        if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+        const now = audioCtx.currentTime;
+        chords[chordIdx++ % chords.length].forEach((freq, i) => {
+          const osc = audioCtx.createOscillator();
+          const gain = audioCtx.createGain();
+          osc.type = "sine";
+          osc.frequency.setValueAtTime(freq, now + i * 0.05);
+          gain.gain.setValueAtTime(0.0001, now + i * 0.05);
+          gain.gain.exponentialRampToValueAtTime(0.028, now + i * 0.05 + 0.08);
+          gain.gain.exponentialRampToValueAtTime(0.0001, now + i * 0.05 + 2.2);
+          osc.connect(gain); gain.connect(audioCtx.destination);
+          osc.start(now + i * 0.05); osc.stop(now + i * 0.05 + 2.3);
+        });
+      }
+      document.getElementById("audioBtn").addEventListener("click", (e) => {
+        audioOn = !audioOn;
+        e.currentTarget.textContent = audioOn ? "♪ Akor: Açık" : "♪ Akor: Kapalı";
+        e.currentTarget.classList.toggle("active", audioOn);
+        if (audioOn) playChord();
+      });
+
+      const canvas = document.getElementById("lilyCanvas");
+      const ctx = canvas.getContext("2d");
+      const dpr = Math.min(window.devicePixelRatio || 1, 2);
+      let w = 0, h = 0;
+
+      const THEMES = {
+        white:    { outer: "#ffffff", inner: "#eef5f0", base: "#d8f0c8", stamen: "#d97706", glow: "rgba(255,255,255,0.28)" },
+        pinklily: { outer: "#ff9ebb", inner: "#ffe3ec", base: "#f472b6", stamen: "#b45309", glow: "rgba(255,158,187,0.32)" },
+        goldlily: { outer: "#f8d486", inner: "#fff6dc", base: "#d9a043", stamen: "#92400e", glow: "rgba(248,212,134,0.3)" }
+      };
+      let currentTheme = "white";
+      const lilies = [];
+      const dust = [];
+
+      function resize() {
+        w = window.innerWidth;
+        h = window.innerHeight;
+        canvas.width = Math.floor(w * dpr);
+        canvas.height = Math.floor(h * dpr);
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      }
+
+      class Lily {
+        constructor(x, y, scale = 1, angle = 0) {
+          this.x = x; this.y = y; this.scale = scale;
+          this.angle = angle; this.age = 0;
+          this.phase = Math.random() * Math.PI * 2;
+          this.theme = currentTheme;
+        }
+        update(dt, now) {
+          this.age += dt;
+          this.ease = 1 - Math.pow(1 - Math.min(1, this.age / 1300), 3);
+          this.sway = Math.sin(now * 0.001 + this.phase) * 0.06;
+        }
+        draw() {
+          const t = THEMES[this.theme] || THEMES.white;
+          const r = 46 * this.scale * this.ease;
+          if (r < 2) return;
+
+          ctx.save();
+          ctx.translate(this.x, this.y);
+          ctx.rotate(this.angle + this.sway);
+          ctx.shadowColor = t.glow;
+          ctx.shadowBlur = 22 * this.ease;
+
+          for (let layer = 0; layer < 2; layer++) {
+            const offset = layer === 0 ? 0 : Math.PI / 3;
+            const len = layer === 0 ? r * 1.15 : r * 0.96;
+            const wid = layer === 0 ? r * 0.34 : r * 0.28;
+            for (let i = 0; i < 3; i++) {
+              ctx.save();
+              ctx.rotate((i * Math.PI * 2) / 3 + offset);
+              const grad = ctx.createLinearGradient(0, 0, 0, -len);
+              grad.addColorStop(0, t.base);
+              grad.addColorStop(0.28, layer === 0 ? t.inner : t.outer);
+              grad.addColorStop(1, t.outer);
+              ctx.fillStyle = grad;
+              ctx.beginPath();
+              ctx.moveTo(0, 0);
+              ctx.bezierCurveTo(wid * 1.2, -len * 0.28, wid * 0.9, -len * 0.78, 0, -len);
+              ctx.bezierCurveTo(-wid * 0.9, -len * 0.78, -wid * 1.2, -len * 0.28, 0, 0);
+              ctx.fill();
+              ctx.restore();
+            }
+          }
+
+          ctx.shadowBlur = 0;
+          for (let s = 0; s < 6; s++) {
+            const a = (s / 6) * Math.PI * 2 + 0.2;
+            const sl = r * 0.42;
+            const ex = Math.cos(a) * sl, ey = Math.sin(a) * sl;
+            ctx.strokeStyle = "#f2eed6";
+            ctx.lineWidth = 1.2;
+            ctx.beginPath();
+            ctx.moveTo(0, 0); ctx.lineTo(ex, ey);
+            ctx.stroke();
+            ctx.fillStyle = t.stamen;
+            ctx.beginPath();
+            ctx.ellipse(ex, ey, 3.6 * this.scale, 1.8 * this.scale, a + 0.6, 0, Math.PI * 2);
+            ctx.fill();
+          }
+          ctx.restore();
+        }
+      }
+
+      function seedLilies() {
+        lilies.length = 0;
+        const spots = [
+          [0.08, 0.18, 0.95], [0.91, 0.22, 1.0],
+          [0.06, 0.58, 0.85], [0.94, 0.62, 0.9],
+          [0.14, 0.86, 1.05], [0.86, 0.85, 1.0],
+          [0.24, 0.12, 0.7],  [0.76, 0.14, 0.72]
+        ];
+        spots.forEach(([rx, ry, sc]) => lilies.push(new Lily(w * rx, h * ry, sc, (Math.random() - 0.5) * 0.6)));
+      }
+
+      function initDust() {
+        dust.length = 0;
+        for (let i = 0; i < 48; i++) {
+          dust.push({ x: Math.random() * w, y: Math.random() * h, r: 0.8 + Math.random() * 1.8, v: 0.2 + Math.random() * 0.5, d: Math.random() * 6 });
+        }
+      }
+
+      canvas.addEventListener("pointerdown", (e) => {
+        lilies.push(new Lily(e.clientX, e.clientY, 0.7 + Math.random() * 0.45, (Math.random() - 0.5) * 0.9));
+        if (lilies.length > 26) lilies.shift();
+        playChord();
+      });
+
+      document.querySelectorAll("[data-theme-btn]").forEach((btn) => {
+        btn.addEventListener("click", () => {
+          document.querySelectorAll("[data-theme-btn]").forEach((b) => b.classList.remove("active"));
+          btn.classList.add("active");
+          currentTheme = btn.dataset.themeBtn;
+          document.documentElement.setAttribute("data-theme", currentTheme);
+          lilies.forEach((l) => { l.theme = currentTheme; });
+        });
+      });
+
+      let last = performance.now();
+      function loop(now) {
+        const dt = Math.min(48, now - last);
+        last = now;
+        ctx.clearRect(0, 0, w, h);
+        ctx.fillStyle = "rgba(243, 217, 164, 0.42)";
+        for (const p of dust) {
+          p.y -= p.v;
+          p.x += Math.sin(now * 0.0007 + p.d) * 0.3;
+          if (p.y < -10) { p.y = h + 10; p.x = Math.random() * w; }
+          ctx.beginPath();
+          ctx.arc(p.x, p.y, p.r, 0, Math.PI * 2);
+          ctx.fill();
+        }
+        for (const l of lilies) { l.update(dt, now); l.draw(); }
+        requestAnimationFrame(loop);
+      }
+
+      window.addEventListener("resize", () => { resize(); initDust(); seedLilies(); });
+      resize(); initDust(); seedLilies();
+      requestAnimationFrame(loop);
+    })();
+  </script>
+</body>
+</html>
